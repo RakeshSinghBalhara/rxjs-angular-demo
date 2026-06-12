@@ -1,18 +1,20 @@
 import {Component, OnDestroy, OnInit} from '@angular/core';
 import {
   concatMap,
-  concatMapTo, defaultIfEmpty,
+  concatMapTo,
+  defaultIfEmpty,
   every,
   from,
   interval,
   mergeMap,
   mergeMapTo,
   Observable,
-  of, sequenceEqual,
+  of,
+  sequenceEqual,
   Subscription,
   timer
 } from 'rxjs';
-import {map} from 'rxjs/operators';
+import {catchError, map} from 'rxjs/operators';
 import {DataService} from "../data.service";
 import {Item} from "./Item";
 
@@ -25,126 +27,169 @@ export class ItemListComponent implements OnInit, OnDestroy {
   emittedValues: string[] = [];
   timerSubscription: Subscription | undefined;
   results: any = null;
+  errorMessage: string | null = null;
+  private subscriptions: Subscription[] = [];
+
   constructor(public dataService: DataService) {}
+
   ngOnInit(): void {
     this.items$ = this.dataService.getItems();
-    // this.items$ = this.dataService.getItems().pipe(
-    //   map(items => items.filter(item => item.price > 50)
-    // ));
   }
+
   applyMap() {
     this.items$ = this.dataService.getItems().pipe(
-      map(items => items.map(item => ({ ...item, name: item.name.toUpperCase() })))
+      map(items => items.map(item => ({ ...item, name: item.name.toUpperCase() }))),
+      catchError(err => {
+        this.errorMessage = `Map operator failed: ${err.message ?? err}`;
+        return of([]);
+      })
     );
   }
 
   applyFilter() {
     this.items$ = this.dataService.getItems().pipe(
-      map(items => items.filter(item => item.price > 50))
+      map(items => items.filter(item => item.price > 50)),
+      catchError(err => {
+        this.errorMessage = `Filter operator failed: ${err.message ?? err}`;
+        return of([]);
+      })
     );
   }
+
   reset() {
+    this.errorMessage = null;
     this.items$ = this.dataService.getItems();
   }
+
   applyPluck() {
-    // this.items$ = this.dataService.getItems().pipe(
-    //   pluck<Item, string>('name')
-    // );
+    // pluck is deprecated — use map instead
   }
+
   applyConcatMap() {
     this.items$ = this.dataService.getUserIds().pipe(
-      concatMap(userId => this.dataService.getItemsByUserId(userId))
+      concatMap(userId => this.dataService.getItemsByUserId(userId)),
+      catchError(err => {
+        this.errorMessage = `ConcatMap failed: ${err.message ?? err}`;
+        return of([]);
+      })
     );
   }
 
   applyConcatMapTo() {
     this.items$ = this.dataService.getUserIds().pipe(
-      concatMapTo(this.dataService.getItems())
+      concatMapTo(this.dataService.getItems()),
+      catchError(err => {
+        this.errorMessage = `ConcatMapTo failed: ${err.message ?? err}`;
+        return of([]);
+      })
     );
   }
 
   applyMergeMap() {
     this.items$ = this.dataService.getUserIds().pipe(
-      mergeMap(userId => this.dataService.getItemsByUserId(userId))
+      mergeMap(userId => this.dataService.getItemsByUserId(userId)),
+      catchError(err => {
+        this.errorMessage = `MergeMap failed: ${err.message ?? err}`;
+        return of([]);
+      })
     );
   }
 
   applyMergeMapTo() {
     this.items$ = this.dataService.getUserIds().pipe(
-      mergeMapTo(this.dataService.getItems())
+      mergeMapTo(this.dataService.getItems()),
+      catchError(err => {
+        this.errorMessage = `MergeMapTo failed: ${err.message ?? err}`;
+        return of([]);
+      })
     );
   }
 
-
   emitValue() {
     const emittedValue$ = of('Value emitted from button click', 'Second string');
-    emittedValue$.subscribe(value => this.emittedValues.push(value));
+    const sub1 = emittedValue$.subscribe({
+      next: value => this.emittedValues.push(value),
+      error: err => console.error('emitValue$ error:', err)
+    });
+    this.subscriptions.push(sub1);
 
-    // Create an observable that emits values from the array
     const array = [1, 2, 3, 4, 5];
     const arrayObservable = from(array);
-    arrayObservable.subscribe(
-      value => console.log('Received:', value),
-      error => console.error('Error:', error),
-      () => console.log('Completed')
-    );
+    const sub2 = arrayObservable.subscribe({
+      next: value => console.log('Received:', value),
+      error: err => console.error('Array observable error:', err),
+      complete: () => console.log('Completed')
+    });
+    this.subscriptions.push(sub2);
 
-// Create an observable that emits numbers every 1000 milliseconds (1 second)
     const intervalObservable = interval(1000);
+    const sub3 = intervalObservable.subscribe({
+      next: value => console.log('Received:', value),
+      error: err => console.error('Interval observable error:', err),
+      complete: () => console.log('Completed')
+    });
+    this.subscriptions.push(sub3);
 
-// Subscribe to the observable to receive emitted numbers
-    const subscription = intervalObservable.subscribe(
-      value => console.log('Received:', value),
-      error => console.error('Error:', error),
-      () => console.log('Completed')
-    );
-
-// Unsubscribe after 5 seconds to stop the interval
     setTimeout(() => {
-      subscription.unsubscribe();
+      sub3.unsubscribe();
     }, 5000);
   }
 
   timerValue() {
-    // Clear previous emitted values
     this.emittedValues = [];
-    // Create an observable that emits values every 1 second
     const intervalObservable = timer(0, 1000);
-    // Subscribe to the observable to receive emitted values
-    this.timerSubscription = intervalObservable.subscribe(
-      value => this.emittedValues.push(value + ''),
-      error => console.error('Error:', error),
-      () => console.log('Timer Completed')
-    );
-  }
-  ngOnDestroy() {
-    if (this.timerSubscription) {
-      this.timerSubscription.unsubscribe();
-    }
-  }
-  applyDefaultIfEmpty() {
-    const emptyObservable = of(); // An empty observable
-    const nonEmptyObservable = of(1, 2, 3);
-    emptyObservable.pipe(defaultIfEmpty('Empty')).subscribe(result => {
-      this.results = { defaultIfEmpty: result };
+    this.timerSubscription = intervalObservable.subscribe({
+      next: value => this.emittedValues.push(value + ''),
+      error: err => console.error('Timer error:', err),
+      complete: () => console.log('Timer Completed')
     });
+  }
+
+  ngOnDestroy() {
+    this.timerSubscription?.unsubscribe();
+    this.subscriptions.forEach(sub => sub.unsubscribe());
+  }
+
+  applyDefaultIfEmpty() {
+    const emptyObservable = of();
+    const sub = emptyObservable.pipe(defaultIfEmpty('Empty')).subscribe({
+      next: result => {
+        this.results = { defaultIfEmpty: result };
+      },
+      error: err => {
+        this.errorMessage = `defaultIfEmpty failed: ${err.message ?? err}`;
+      }
+    });
+    this.subscriptions.push(sub);
   }
 
   applyEvery() {
     const numbersObservable = of(2, 4, 6, 8);
-    numbersObservable.pipe(every(number => number % 2 === 0)).subscribe(result => {
-      this.results = { every: result };
+    const sub = numbersObservable.pipe(every(number => number % 2 === 0)).subscribe({
+      next: result => {
+        this.results = { every: result };
+      },
+      error: err => {
+        this.errorMessage = `every failed: ${err.message ?? err}`;
+      }
     });
+    this.subscriptions.push(sub);
   }
 
   applySequenceEqual() {
     const firstObservable = of(1, 2, 3);
     const secondObservable = of(1, 2, 3);
 
-    firstObservable
+    const sub = firstObservable
       .pipe(sequenceEqual(secondObservable))
-      .subscribe(result => {
-        this.results = { sequenceEqual: result };
+      .subscribe({
+        next: result => {
+          this.results = { sequenceEqual: result };
+        },
+        error: err => {
+          this.errorMessage = `sequenceEqual failed: ${err.message ?? err}`;
+        }
       });
+    this.subscriptions.push(sub);
   }
 }

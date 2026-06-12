@@ -20,17 +20,21 @@ export class DataService {
     return of(this.items);
   }
 
-  getItemsByUserId(userId: number): Observable<any[]> {
+  getItemsByUserId(userId: number): Observable<Item[]> {
     const userItems = this.items.filter(item => item.id === userId);
     return of(userItems);
   }
 
   getUserIds(): Observable<number> {
     return new Observable<number>(observer => {
-      this.userIds.forEach(id => {
-        observer.next(id);
-      });
-      observer.complete();
+      try {
+        this.userIds.forEach(id => {
+          observer.next(id);
+        });
+        observer.complete();
+      } catch (err) {
+        observer.error(err);
+      }
     });
   }
 }
