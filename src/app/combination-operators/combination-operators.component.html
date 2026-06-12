@@ -8,26 +8,4 @@
 <button (click)="applyWithLatestFrom()">Apply withLatestFrom</button>
 <button (click)="applyZip()">Apply zip</button>
 
-<div *ngIf="results !== null">
-  <p *ngIf="results.combineLatest !== undefined">
-    combineLatest: {{ results.combineLatest }}
-  </p>
-  <p *ngIf="results.concat !== undefined">
-    concat: {{ results.concat }}
-  </p>
-  <p *ngIf="results.merge !== undefined">
-    merge: {{ results.merge }}
-  </p>
-  <p *ngIf="results.race !== undefined">
-    race: {{ results.race }}
-  </p>
-  <p *ngIf="results.startWith !== undefined">
-    startWith: {{ results.startWith }}
-  </p>
-  <p *ngIf="results.withLatestFrom !== undefined">
-    withLatestFrom: {{ results.withLatestFrom }}
-  </p>
-  <p *ngIf="results.zip !== undefined">
-    zip: {{ results.zip }}
-  </p>
-</div>
+<app-operator-result-display [results]="results"></app-operator-result-display>

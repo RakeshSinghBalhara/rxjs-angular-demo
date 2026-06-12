@@ -1,7 +1,7 @@
-import {Component} from '@angular/core';
-
-import {fromEvent, interval, timer,} from 'rxjs';
-import { debounceTime,
+import { Component } from '@angular/core';
+import { fromEvent, Observable } from 'rxjs';
+import {
+  debounceTime,
   distinctUntilChanged,
   filter,
   elementAt,
@@ -16,146 +16,143 @@ import { debounceTime,
   takeWhile,
   throttleTime,
   sample,
-  ignoreElements } from 'rxjs/operators';
+  ignoreElements
+} from 'rxjs/operators';
+import { BaseOperatorDemoComponent, createIntervalSource, createTimerNotifier, createPeriodicTimer } from '../shared';
 
 @Component({
   selector: 'app-filtering-operators',
   templateUrl: './filtering-operators.component.html',
   styleUrls: ['./filtering-operators.component.scss']
 })
-export class FilteringOperatorsComponent {
-  result: any;
+export class FilteringOperatorsComponent extends BaseOperatorDemoComponent {
+  result: string | undefined;
+
+  private displayFilterResult(label: string, source$: Observable<unknown>) {
+    const subscription = source$.subscribe(value => {
+      this.result = `${label}: ${value}`;
+    });
+    this.subscriptions.push(subscription);
+  }
 
   applyDebounceTime() {
     const source = fromEvent(document, 'keyup');
-    source.pipe(debounceTime(500)).subscribe(event => {
+    const subscription = source.pipe(debounceTime(500)).subscribe(event => {
       this.result = `Debounced: ${(<KeyboardEvent>event).key}`;
     });
+    this.subscriptions.push(subscription);
   }
 
   applyDistinctUntilChanged() {
-    const source = interval(1000);
-    source.pipe(distinctUntilChanged()).subscribe(value => {
-      this.result = `Distinct value: ${value}`;
-    });
+    this.displayFilterResult(
+      'Distinct value',
+      createIntervalSource().pipe(distinctUntilChanged())
+    );
   }
 
   applyFilter() {
-    const source = interval(500);
-
-    source.pipe(filter(value => value % 2 === 0)).subscribe(value => {
-      this.result = `Even value: ${value}`;
-    });
+    this.displayFilterResult(
+      'Even value',
+      createIntervalSource(500).pipe(filter(value => value % 2 === 0))
+    );
   }
 
   applyElementAt() {
-    const source = interval(1000);
-
-    source.pipe(elementAt(3)).subscribe(value => {
-      this.result = `Value at index 3: ${value}`;
-    });
+    this.displayFilterResult(
+      'Value at index 3',
+      createIntervalSource().pipe(elementAt(3))
+    );
   }
 
   applyFind() {
-    const source = interval(1000);
-
-    source.pipe(find(value => value > 5)).subscribe(value => {
+    const source$ = createIntervalSource().pipe(find(value => value > 5));
+    const subscription = source$.subscribe(value => {
       this.result = `First value greater than 5: ${value}`;
     });
+    this.subscriptions.push(subscription);
   }
 
   applyFirst() {
-    const source = interval(1000);
-
-    source.pipe(first()).subscribe(value => {
-      this.result = `First value: ${value}`;
-    });
+    this.displayFilterResult(
+      'First value',
+      createIntervalSource().pipe(first())
+    );
   }
 
   applyLast() {
-    const source = interval(1000);
-
-    source.pipe(last()).subscribe(value => {
-      this.result = `Last value: ${value}`;
-    });
+    this.displayFilterResult(
+      'Last value',
+      createIntervalSource().pipe(last())
+    );
   }
 
   applySkip() {
-    const source = interval(1000);
-
-    source.pipe(skip(3)).subscribe(value => {
-      this.result = `Skipped 3 values, current value: ${value}`;
-    });
+    this.displayFilterResult(
+      'Skipped 3 values, current value',
+      createIntervalSource().pipe(skip(3))
+    );
   }
 
   applySkipUntil() {
-    const source = interval(1000);
-    const notifier = timer(3000);
-
-    source.pipe(skipUntil(notifier)).subscribe(value => {
-      this.result = `Skipped until notifier fires, current value: ${value}`;
-    });
+    this.displayFilterResult(
+      'Skipped until notifier fires, current value',
+      createIntervalSource().pipe(skipUntil(createTimerNotifier(3000)))
+    );
   }
 
   applySkipWhile() {
-    const source = interval(1000);
-
-    source.pipe(skipWhile(value => value < 5)).subscribe(value => {
-      this.result = `Skipped while value < 5, current value: ${value}`;
-    });
+    this.displayFilterResult(
+      'Skipped while value < 5, current value',
+      createIntervalSource().pipe(skipWhile(value => value < 5))
+    );
   }
 
   applyTake() {
-    const source = interval(1000);
-
-    source.pipe(take(5)).subscribe(value => {
-      this.result = `Taken 5 values, current value: ${value}`;
-    });
+    this.displayFilterResult(
+      'Taken 5 values, current value',
+      createIntervalSource().pipe(take(5))
+    );
   }
 
   applyTakeUntil() {
-    const source = interval(1000);
-    const notifier = timer(3000);
-
-    source.pipe(takeUntil(notifier)).subscribe(value => {
-      this.result = `Taken until notifier fires, current value: ${value}`;
-    });
+    this.displayFilterResult(
+      'Taken until notifier fires, current value',
+      createIntervalSource().pipe(takeUntil(createTimerNotifier(3000)))
+    );
   }
 
   applyTakeWhile() {
-    const source = interval(1000);
-
-    source.pipe(takeWhile(value => value < 5)).subscribe(value => {
-      this.result = `Taken while value < 5, current value: ${value}`;
-    });
+    this.displayFilterResult(
+      'Taken while value < 5, current value',
+      createIntervalSource().pipe(takeWhile(value => value < 5))
+    );
   }
 
   applyThrottleTime() {
-    const source = interval(500);
-
-    source.pipe(throttleTime(1000)).subscribe(value => {
-      this.result = `Throttled value: ${value}`;
-    });
+    this.displayFilterResult(
+      'Throttled value',
+      createIntervalSource(500).pipe(throttleTime(1000))
+    );
   }
 
   applySample() {
-    const source = interval(500);
-    const notifier = timer(2000, 1000);
+    const source = createIntervalSource(500);
+    const notifier = createPeriodicTimer(2000, 1000);
 
-    source.pipe(sample(notifier)).subscribe(value => {
+    const subscription = source.pipe(sample(notifier)).subscribe(value => {
       this.result = `Sampled value: ${value}`;
     });
+    this.subscriptions.push(subscription);
   }
 
   applyIgnoreElements() {
-    const source = interval(1000);
+    const source = createIntervalSource();
 
-    source.pipe(ignoreElements()).subscribe({
+    const subscription = source.pipe(ignoreElements()).subscribe({
       complete: () => {
         this.result = `Source completed (ignored values)`;
       },
     });
+    this.subscriptions.push(subscription);
   }
-  // Implement methods for other operators here
 }
-

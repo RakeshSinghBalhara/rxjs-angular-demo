@@ -37,14 +37,4 @@
 <button (click)="applyEvery()">Apply every</button>
 <button (click)="applySequenceEqual()">Apply sequenceEqual</button>
 
-<div *ngIf="results !== null">
-  <p *ngIf="results.defaultIfEmpty !== undefined">
-    defaultIfEmpty: {{ results.defaultIfEmpty }}
-  </p>
-  <p *ngIf="results.every !== undefined">
-    every: {{ results.every }}
-  </p>
-  <p *ngIf="results.sequenceEqual !== undefined">
-    sequenceEqual: {{ results.sequenceEqual }}
-  </p>
-</div>
+<app-operator-result-display [results]="results"></app-operator-result-display>
