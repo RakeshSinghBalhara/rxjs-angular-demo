@@ -1,4 +1,4 @@
 <h2>Sender Component</h2>
 
-<input type="text" [(ngModel)]="inputValue" placeholder="Enter a value">
+<input type="text" [(ngModel)]="inputValue" placeholder="Enter a value" [maxlength]="MAX_INPUT_LENGTH">
 <button (click)="sendValue()">Send Value</button>

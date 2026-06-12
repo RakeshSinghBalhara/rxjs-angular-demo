@@ -8,11 +8,15 @@ import {SharedService} from "../shared.service";
 })
 export class SenderComponent {
   inputValue: string = '';
+  readonly MAX_INPUT_LENGTH = 256;
 
   constructor(private sharedService: SharedService) {}
 
   sendValue() {
-    this.sharedService.sendValue(this.inputValue);
+    const sanitized = this.inputValue.trim().slice(0, this.MAX_INPUT_LENGTH);
+    if (sanitized.length > 0) {
+      this.sharedService.sendValue(sanitized);
+    }
   }
 }
 
