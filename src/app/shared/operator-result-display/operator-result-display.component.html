@@ -1,0 +1,5 @@
+<div *ngIf="resultKeys.length > 0">
+  <p *ngFor="let key of resultKeys">
+    {{ key }}: {{ results[key] }}
+  </p>
+</div>
